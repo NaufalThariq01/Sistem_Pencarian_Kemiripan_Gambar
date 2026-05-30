@@ -171,7 +171,7 @@ GPS = {
 }
 
 METADATA_CSV   = 'metadata/wisata_metadata.csv'
-MODEL_PATH     = 'models/mobilenetv2_wisata.keras'
+MODEL_PATH     = 'models/wisata_weights.weights.h5'
 FEATURES_PATH  = 'features/features.npy'
 LABELS_PATH    = 'features/labels.npy'
 FILENAMES_PATH = 'features/filenames.npy'
@@ -183,18 +183,38 @@ FILENAMES_PATH = 'features/filenames.npy'
 @st.cache_resource(show_spinner="Memuat model AI… (pertama kali ~30 detik)")
 def load_extractor():
     """
-    Load TensorFlow hanya di sini (lazy import) supaya tidak crash
-    saat import awal. Pakai tensorflow-cpu di requirements.txt.
+    Rebuild arsitektur MobileNetV2 dari scratch, lalu load weights.
+    Cara ini menghindari semua masalah kompatibilitas Keras 2 vs Keras 3
+    karena file .weights.h5 hanya berisi angka, bukan konfigurasi layer.
     """
     import tensorflow as tf
-    import tensorflow as tf
-    from tensorflow.keras.models import load_model
-    from tensorflow.keras import Model
+    from tensorflow.keras.applications import MobileNetV2
+    from tensorflow.keras import layers, Model
 
-    model = load_model(MODEL_PATH, compile=False)
+    # Bangun arsitektur SAMA PERSIS seperti saat training
+    base = MobileNetV2(
+        input_shape=(224, 224, 3),
+        include_top=False,
+        weights=None,          # tidak load ImageNet, kita load weights sendiri
+    )
+    x   = base.output
+    x   = layers.GlobalAveragePooling2D(name='gap_features')(x)
+    x   = layers.Dense(256, activation='relu')(x)
+    x   = layers.BatchNormalization()(x)
+    x   = layers.Dropout(0.4)(x)
+    x   = layers.Dense(128, activation='relu')(x)
+    x   = layers.Dropout(0.3)(x)
+    out = layers.Dense(4, activation='softmax')(x)
+
+    full_model = Model(inputs=base.input, outputs=out)
+
+    # Load bobot hasil training (format universal, tidak ada isu versi Keras)
+    full_model.load_weights(MODEL_PATH)
+
+    # Buat feature extractor dari layer GAP (output 1280 dim)
     extractor = Model(
-        inputs=model.input,
-        outputs=model.get_layer('gap_features').output,
+        inputs=full_model.input,
+        outputs=full_model.get_layer('gap_features').output,
         name='FeatureExtractor',
     )
     return extractor
@@ -404,13 +424,14 @@ if analisis_clicked and query_pil is not None and model_ready:
     for col, res in zip([c1, c2, c3], results):
         meta     = get_meta(meta_df, res['kelas']) if meta_df is not None else {}
         sc_color = sim_color(res['sim'])
-        tipe     = meta.get('tipe', '')
+        tipe     = meta.get('tipe', '') if meta else ''
         tipe_cls = 'chip-gunung' if 'Gunung' in res['kelas'] else 'chip-pantai'
 
         def m(key, fallback='-'):
             return str(meta.get(key, fallback)) if meta else fallback
 
         with col:
+            # ── Header kartu (gambar + rank + nama) ──
             st.markdown(f"""
             <div class="result-card">
                 <img class="result-card-img" src="{query_b64}" alt="{res['kelas']}">
@@ -418,7 +439,6 @@ if analisis_clicked and query_pil is not None and model_ready:
                     <div class="rank-pill">{rank_labels[res['rank']-1]}</div>
                     <span class="tipe-chip {tipe_cls}">{tipe}</span>
                     <div class="result-name">{res['icon']} {res['kelas']}</div>
-
                     <div class="sim-row">
                         <span class="sim-label">Similarity</span>
                         <div class="sim-track">
@@ -427,25 +447,24 @@ if analisis_clicked and query_pil is not None and model_ready:
                         </div>
                         <span class="sim-val" style="color:{sc_color};">{res['sim_pct']}</span>
                     </div>
-
-                    <div class="meta-grid">
-                        <div class="meta-item"><strong>📍 Provinsi</strong>{m('provinsi')}</div>
-                        <div class="meta-item"><strong>🏔️ Ketinggian</strong>{m('ketinggian')}</div>
-                        <div class="meta-item"><strong>🎟️ Tiket</strong>{m('tiket')}</div>
-                        <div class="meta-item"><strong>📅 Waktu Terbaik</strong>{m('waktu_terbaik')}</div>
-                    </div>
-
-                    <div class="meta-desc">{m('deskripsi')}</div>
-
-                    <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.07);
-                                font-size:11px;color:rgba(240,234,214,.45);">
-                        <strong style="color:rgba(240,234,214,.6);font-size:10px;
-                                       text-transform:uppercase;letter-spacing:.06em;">Daya Tarik</strong><br>
-                        {m('daya_tarik')}
-                    </div>
                 </div>
             </div>
             """, unsafe_allow_html=True)
+
+            # ── Metadata dari CSV — pakai komponen Streamlit native ──
+            st.markdown(f"**📍 Provinsi:** {m('provinsi')}")
+            st.markdown(f"**🏔️ Ketinggian:** {m('ketinggian')}")
+            st.markdown(f"**🎟️ Tiket:** {m('tiket')}")
+            st.markdown(f"**📅 Waktu Terbaik:** {m('waktu_terbaik')}")
+            st.caption(m('deskripsi'))
+            st.markdown(
+                f"<div style='font-size:11px;color:rgba(240,234,214,.5);margin-top:4px;'>"
+                f"<b style='color:rgba(240,234,214,.7);text-transform:uppercase;"
+                f"font-size:10px;letter-spacing:.06em;'>Daya Tarik</b><br>"
+                f"{m('daya_tarik')}</div>",
+                unsafe_allow_html=True
+            )
+            st.markdown("---")
 
     # ── Debug ──
     if show_debug:
