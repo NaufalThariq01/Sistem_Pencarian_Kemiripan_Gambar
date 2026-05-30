@@ -347,31 +347,35 @@ with col_up:
         "Pilih gambar wisata (JPG / JPEG / PNG)",
         type=['jpg', 'jpeg', 'png'],
     )
-with col_sample:
-    st.markdown('<p style="font-size:12px;color:rgba(240,234,214,.5);margin-bottom:10px;">— atau coba contoh dari dataset —</p>', unsafe_allow_html=True)
-    sc1, sc2 = st.columns(2)
-    sample_clicked = None
-    for i, kk in enumerate(KELAS):
-        col = sc1 if i % 2 == 0 else sc2
-        sp  = get_sample_path(kk)
-        if sp:
-            with col:
-                st.image(sp, use_column_width=True,
-                         caption=f"{KELAS_ICON[kk]} {KELAS_DISPLAY[kk]}")
-                if st.button("Coba ini", key=f"s_{kk}"):
-                    sample_clicked = sp
-
-# Tentukan gambar query
-query_pil   = None
-query_label = "gambar query"
-if uploaded:
-    query_pil   = Image.open(uploaded)
-    query_label = uploaded.name
-elif sample_clicked:
-    query_pil   = Image.open(sample_clicked)
-    query_label = f"Contoh: {os.path.basename(sample_clicked)}"
-
-
+analisis_clicked = False
+if uploaded is not None:
+    # Preview gambar yang diupload
+    prev_col, btn_col = st.columns([1, 1], gap="large")
+    with prev_col:
+        st.markdown('<div class="query-box">', unsafe_allow_html=True)
+        st.markdown('<div class="query-label">Gambar yang diunggah</div>', unsafe_allow_html=True)
+        query_pil = Image.open(uploaded)
+        st.image(query_pil, use_column_width=True)
+        st.markdown('</div>', unsafe_allow_html=True)
+    with btn_col:
+        st.markdown("<br><br>", unsafe_allow_html=True)
+        st.markdown("""
+        <div style="color:rgba(240,234,214,.6);font-size:13px;margin-bottom:16px;line-height:1.7;">
+        Gambar berhasil diunggah.<br>
+        Klik tombol di bawah untuk memulai analisis dengan AI.
+        </div>
+        """, unsafe_allow_html=True)
+        analisis_clicked = st.button("🔍 Analisis Gambar", type="primary")
+else:
+    query_pil = None
+    st.markdown("""
+    <div style="text-align:center;padding:2.5rem 1rem;color:rgba(240,234,214,.3);font-size:14px;line-height:2;">
+        <div style="font-size:48px;margin-bottom:12px;">🏝️</div>
+        Unggah foto wisata di atas untuk memulai deteksi<br>
+        <span style="font-size:12px;">Mendukung: Gunung Bromo · Gunung Rinjani · Pantai Pandawa · Pantai Kuta</span>
+    </div>
+    """, unsafe_allow_html=True)
+ 
 # ─────────────────────────────────────────────────────────────
 # HASIL DETEKSI
 # ─────────────────────────────────────────────────────────────
