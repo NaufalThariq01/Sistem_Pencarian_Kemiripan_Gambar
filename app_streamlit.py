@@ -1,3 +1,9 @@
+"""
+app_streamlit.py — Wisata Lens
+MobileNetV2 + Cosine Similarity
+Fix: tensorflow-cpu ringan + tombol Analisis eksplisit
+"""
+
 import os
 import base64
 import numpy as np
@@ -147,7 +153,7 @@ div[data-testid="stButton"] > button:hover {
 
 
 # ─────────────────────────────────────────────────────────────
-# KONSTANTA 
+# KONSTANTA — nama kelas SAMA PERSIS dengan nama folder
 # ─────────────────────────────────────────────────────────────
 KELAS = ['Gunung Bromo', 'Gunung Rinjani', 'Pantai Pandawa', 'Pantai Kuta']
 
@@ -165,14 +171,14 @@ GPS = {
 }
 
 METADATA_CSV   = 'metadata/wisata_metadata.csv'
-MODEL_PATH     = 'models/mobilenetv2_wisata.h5'
+MODEL_PATH     = 'models/mobilenetv2_wisata.keras'
 FEATURES_PATH  = 'features/features.npy'
 LABELS_PATH    = 'features/labels.npy'
 FILENAMES_PATH = 'features/filenames.npy'
 
 
 # ─────────────────────────────────────────────────────────────
-# LOAD RESOURCE 
+# LOAD RESOURCE — semua di-cache
 # ─────────────────────────────────────────────────────────────
 @st.cache_resource(show_spinner="Memuat model AI… (pertama kali ~30 detik)")
 def load_extractor():
