@@ -171,7 +171,7 @@ GPS = {
 }
 
 METADATA_CSV   = 'metadata/wisata_metadata.csv'
-MODEL_PATH     = 'models/wisata_weights.weights.h5'
+MODEL_PATH     = 'models/mobilenetv2_wisata.h5'
 FEATURES_PATH  = 'features/features.npy'
 LABELS_PATH    = 'features/labels.npy'
 FILENAMES_PATH = 'features/filenames.npy'
